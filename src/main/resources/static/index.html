@@ -166,7 +166,7 @@
 .chef-card {
     position: relative;
     aspect-ratio: 4/5;
-    background: var(--ink);
+    background: var(--ink) url('/assets/chef.png') center/cover no-repeat;
     color: var(--bg);
     overflow: hidden;
     display: flex;
@@ -177,17 +177,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgba(241,235,224,0.04) 8px 9px);
-}
-.chef-card-jp {
-    position: absolute;
-    top: 32px; right: 32px;
-    font-family: var(--jp);
-    font-size: 80px;
-    font-weight: 400;
-    opacity: 0.9;
-    line-height: 1;
-    writing-mode: vertical-rl;
+    background: linear-gradient(to bottom, rgba(15,14,12,0) 40%, rgba(15,14,12,0.85) 100%);
 }
 .chef-card-inner { position: relative; z-index: 1; }
 .chef-card-caption { font-family: var(--mono); font-size: 10px; letter-spacing: 0.25em; opacity: 0.6; margin-bottom: 8px; text-transform: uppercase; }
@@ -500,20 +490,59 @@
     .omakase { grid-template-columns: 1fr; gap: 24px; }
     .omakase-price { text-align: left; }
 }
-@media (max-width: 700px) {
-    .hero-content { padding: 120px 24px 160px; }
-    .hero-meta { left: 24px; right: 24px; flex-direction: column; align-items: flex-start; gap: 20px; }
+@media (max-width: 820px) {
+    .hero { min-height: auto; }
+    .hero-content { min-height: auto; padding: 110px 24px 60px; }
+    .hero h1 { font-size: clamp(44px, 9vw, 64px); max-width: none; }
+    .hero-lede-row { margin-top: 36px; gap: 28px; flex-direction: column; align-items: stretch; }
+    .hero-lede { max-width: none; }
+    .hero-ctas { flex-direction: column; align-items: stretch; gap: 12px; }
+    .hero-ctas .btn { text-align: center; padding: 16px 18px; }
+    .hero-meta {
+        position: static;
+        margin-top: 48px;
+        padding: 24px 0 0;
+        border-top: 1px solid var(--paper-line);
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+    }
+    .hero-meta-cols { gap: 28px; }
     .hero-meta-jp { writing-mode: horizontal-tb; }
-    .story, .reserve-cta { padding: 120px 24px; }
-    .menu-sec { padding: 120px 24px; }
-    .visit { padding: 120px 24px 32px; }
-    .visit-grid { grid-template-columns: 1fr; gap: 48px; }
-    .ingredients { grid-template-columns: 1fr; gap: 32px; }
+    .story, .reserve-cta { padding: 90px 24px; }
+    .menu-sec { padding: 90px 24px; }
+    .visit { padding: 90px 24px 32px; }
     .menu-tabs { flex-wrap: wrap; }
     .menu-tab { flex: 1 1 50%; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
-    .reserve-cta-right { padding: 40px; }
-    .story-big-kanji { font-size: 100px; }
+    .menu-tab:nth-last-child(-n+2) { border-bottom: none; }
+}
+@media (max-width: 600px) {
+    .hero h1 { font-size: clamp(36px, 12vw, 56px); line-height: 1; letter-spacing: -0.02em; }
+    .hero-eyebrow { font-size: 10px; letter-spacing: 0.22em; gap: 12px; margin-bottom: 28px; }
+    .hero-eyebrow-rule { width: 28px; }
+    .hero-lede { font-size: 17px; }
+    .visit-grid { grid-template-columns: 1fr; gap: 40px; }
+    .ingredients { grid-template-columns: 1fr; gap: 28px; }
+    .reserve-cta-right { padding: 32px; }
+    .reserve-cta-right .big { font-size: 36px; }
     .story-body { font-size: 18px; }
+    .menu-tab { flex: 1 1 100%; border-right: none; }
+    .menu-tab:nth-last-child(-n+2) { border-bottom: 1px solid var(--ink); }
+    .menu-tab:last-child { border-bottom: none; }
+    .visit-bottom { flex-direction: column; align-items: flex-start; gap: 16px; }
+}
+@media (max-width: 380px) {
+    .hero-content { padding: 96px 18px 48px; }
+    .hero h1 { font-size: 38px; }
+    .hero-meta-cols { gap: 18px; flex-wrap: wrap; }
+}
+/* Shrink hero decorative elements on small screens so they don't overflow. */
+@media (max-width: 700px) {
+    .hero-splash { width: 90px; height: 90px; right: 4%; top: 16%; }
+    .hero-splash svg { width: 90px; height: 90px; }
+    .hero-splash-jp { font-size: 18px; }
+    .hero-enso { width: 140px; height: 140px; left: 4%; top: 22%; }
+    .hero-enso svg { width: 140px; height: 140px; }
 }
 </style>
 </head>
@@ -603,7 +632,6 @@
         </div>
         <div class="hero-meta">
             <div class="hero-meta-cols">
-                <div class="hero-meta-col"><div class="lbl">N 42.641°</div><div>E 18.108°</div></div>
                 <div class="hero-meta-col"><div class="lbl">Chef</div><div>Haruki Tanaka</div></div>
                 <div class="hero-meta-col"><div class="lbl">Seats</div><div>Twelve</div></div>
             </div>
@@ -625,9 +653,7 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:48px;">
             <div class="chef-card reveal" data-delay="200">
-                <div class="chef-card-jp">料理人</div>
                 <div class="chef-card-inner">
-                    <div class="chef-card-caption">[ portrait · chef at the counter ]</div>
                     <div class="chef-card-name">Haruki Tanaka</div>
                     <div class="chef-card-sub">Kyoto · Dubrovnik</div>
                 </div>
@@ -702,7 +728,6 @@
             <div>
                 <div class="visit-label">Address</div>
                 <div class="visit-address">Ulica od Puča 123<br/>20000 Dubrovnik<br/>Croatia</div>
-                <div class="visit-coords">N 42.641° · E 18.108°</div>
             </div>
             <div>
                 <div class="visit-label">Hours</div>
