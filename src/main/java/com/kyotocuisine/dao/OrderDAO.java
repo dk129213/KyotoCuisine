@@ -48,8 +48,8 @@ public class OrderDAO {
     // Create order in transaction.
     public int createOrder(Order order, List<OrderItem> items) {
         String insertOrderSql =
-            "INSERT INTO orders (customer_id, order_status_id, order_type_id, total_amount, notes) " +
-            "VALUES (?, ?, (SELECT order_type_id FROM order_types WHERE type_name = ?), ?, ?)";
+            "INSERT INTO orders (customer_id, order_status_id, order_type_id, total_amount, notes, pickup_time) " +
+            "VALUES (?, ?, (SELECT order_type_id FROM order_types WHERE type_name = ?), ?, ?, ?)";
 
         String insertItemSql =
             "INSERT INTO order_items (order_id, menu_item_id, quantity, unit_price, line_total, special_instruction) " +
@@ -70,6 +70,8 @@ public class OrderDAO {
                 ps.setString(3, order.getOrderType());
                 ps.setBigDecimal(4, order.getTotalAmount());
                 ps.setString(5, order.getNotes());
+                if (order.getPickupTime() != null) ps.setTimestamp(6, java.sql.Timestamp.valueOf(order.getPickupTime()));
+                else ps.setNull(6, Types.TIMESTAMP);
                 ps.executeUpdate();
 
                 try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -239,6 +241,29 @@ public class OrderDAO {
 
         } catch (SQLException e) {
             throw new RuntimeException("Failed to update order status", e);
+        }
+    }
+
+    // Edit order details (admin).
+    public void editOrder(int orderId, String orderType, String notes, java.time.LocalDateTime pickupTime) {
+        String sql = "UPDATE orders SET " +
+                     "order_type_id = (SELECT order_type_id FROM order_types WHERE type_name = ?), " +
+                     "notes = ?, " +
+                     "pickup_time = ? " +
+                     "WHERE order_id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, orderType);
+            ps.setString(2, notes);
+            if (pickupTime != null) ps.setTimestamp(3, java.sql.Timestamp.valueOf(pickupTime));
+            else ps.setNull(3, java.sql.Types.TIMESTAMP);
+            ps.setInt(4, orderId);
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to edit order", e);
         }
     }
 

@@ -45,6 +45,27 @@ public class AdminController {
         return ResponseEntity.ok(orderService.getAllOrders());
     }
 
+    @PutMapping("/orders/{id}")
+    public ResponseEntity<?> editOrder(@PathVariable int id,
+                                       @RequestHeader(value = "Authorization", required = false) String token,
+                                       @RequestBody Map<String, Object> body) {
+        if (!isAdmin(token)) return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+        try {
+            Integer userId = userService.getUserFromToken(token).map(u -> u.getUserId()).orElse(null);
+            String orderType = (String) body.get("orderType");
+            String notes = (String) body.get("notes");
+            java.time.LocalDateTime pickupTime = null;
+            String pickupRaw = (String) body.get("pickupTime");
+            if (pickupRaw != null && !pickupRaw.isEmpty()) {
+                pickupTime = java.time.LocalDateTime.parse(pickupRaw);
+            }
+            orderService.editOrder(id, orderType, notes, pickupTime, userId);
+            return ResponseEntity.ok(Map.of("message", "Order updated"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @GetMapping("/reservations")
     public ResponseEntity<?> getAllReservations(@RequestHeader(value = "Authorization", required = false) String token) {
         if (!isAdmin(token)) return ResponseEntity.status(403).body(Map.of("error", "Access denied"));

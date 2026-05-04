@@ -90,4 +90,30 @@ public class EmailService {
             }
         });
     }
+
+    public void sendReservationCancellation(String toEmail, int reservationId) {
+        if (fromAddress == null || fromAddress.isEmpty()) {
+            System.out.println("[EmailService] Skipping cancellation email (no Gmail config)");
+            return;
+        }
+
+        emailExecutor.submit(() -> {
+            try {
+                SimpleMailMessage message = new SimpleMailMessage();
+                message.setFrom(fromAddress);
+                message.setTo(toEmail);
+                message.setSubject("Kyoto Cuisine - Reservation #" + reservationId + " Cancelled");
+                message.setText(
+                    "Your reservation at Kyoto Cuisine has been cancelled.\n\n" +
+                    "Reservation #: " + reservationId + "\n\n" +
+                    "We are sorry to see you go. You are always welcome to make a new reservation at any time.\n\n" +
+                    "- The Kyoto Cuisine Team"
+                );
+                mailSender.send(message);
+                System.out.println("[EmailService] Cancellation email sent to " + toEmail);
+            } catch (Exception e) {
+                System.err.println("[EmailService] FAILED to send cancellation email to " + toEmail + ": " + e.getMessage());
+            }
+        });
+    }
 }

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/png" href="/assets/logo.png" />
 <title>Checkout — Kyoto Cuisine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -200,6 +201,11 @@
                     </button>
                 </div>
 
+                <div class="field" id="pickupTimeField">
+                    <label class="field-label">Pickup time (optional)</label>
+                    <input type="datetime-local" id="pickupTime" />
+                </div>
+
                 <div class="field">
                     <label class="field-label">Note for chef (optional)</label>
                     <textarea id="orderNotes" rows="2" placeholder="allergies · occasion · special requests"></textarea>
@@ -268,10 +274,23 @@ document.getElementById('summaryItems').innerHTML = cart.map(c => `
 document.getElementById('totalAmount').textContent = formatPrice(total);
 
 // Order type.
+function syncPickupVisibility() {
+    document.getElementById('pickupTimeField').style.display = orderType === 'TAKEAWAY' ? 'block' : 'none';
+}
+syncPickupVisibility();
 document.querySelectorAll('.order-type-btn').forEach(btn => btn.onclick = () => {
     orderType = btn.dataset.type;
     document.querySelectorAll('.order-type-btn').forEach(b => b.classList.toggle('on', b.dataset.type === orderType));
+    syncPickupVisibility();
 });
+
+// Default pickup-time min to now+15min.
+(function () {
+    const t = new Date(Date.now() + 15 * 60 * 1000);
+    const pad = n => String(n).padStart(2, '0');
+    const local = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}T${pad(t.getHours())}:${pad(t.getMinutes())}`;
+    document.getElementById('pickupTime').min = local;
+})();
 
 // Stripe.
 async function initStripe() {
@@ -300,12 +319,15 @@ document.getElementById('payBtn').onclick = async () => {
     btn.disabled = true;
     btn.textContent = 'Processing...';
     try {
+        const pickupRaw = document.getElementById('pickupTime').value;
+        const pickupTime = (orderType === 'TAKEAWAY' && pickupRaw) ? (pickupRaw + ':00') : null;
         const orderRes = await fetch('/api/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': session.token },
             body: JSON.stringify({
                 orderType, totalAmount: total.toFixed(2),
                 notes: document.getElementById('orderNotes').value || null,
+                pickupTime,
                 items: cart.map(c => ({
                     menuItemId: c.menuItemId, quantity: c.quantity,
                     unitPrice: c.price.toFixed(2), lineTotal: (c.price * c.quantity).toFixed(2)

@@ -54,6 +54,12 @@ public class OrderService {
         return order;
     }
 
+    public void editOrder(int orderId, String orderType, String notes, java.time.LocalDateTime pickupTime, Integer userId) {
+        orderDAO.editOrder(orderId, orderType, notes, pickupTime);
+        auditLogDAO.insertLog(userId, "EDIT_ORDER", "orders", orderId,
+            "Order edited: type=" + orderType + ", pickup=" + pickupTime + ", note=" + (notes == null ? "" : notes));
+    }
+
     public void advanceOrderStatus(int orderId, Integer userId) {
         int currentDisplayOrder = orderDAO.getCurrentStatusOrder(orderId);
         if (currentDisplayOrder >= 4) {

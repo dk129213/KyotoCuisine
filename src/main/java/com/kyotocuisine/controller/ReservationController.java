@@ -69,9 +69,15 @@ public class ReservationController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> cancelReservation(@PathVariable int id) {
+    public ResponseEntity<?> cancelReservation(@PathVariable int id,
+                                               @RequestHeader(value = "Authorization", required = false) String token) {
         try {
             reservationService.cancelReservation(id);
+            // Email the customer who owns the session token.
+            User user = userService.getUserFromToken(token).orElse(null);
+            if (user != null) {
+                emailService.sendReservationCancellation(user.getEmail(), id);
+            }
             return ResponseEntity.ok(Map.of("message", "Reservation cancelled"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

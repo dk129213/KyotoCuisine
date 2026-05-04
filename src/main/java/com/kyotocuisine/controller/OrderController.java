@@ -39,6 +39,10 @@ public class OrderController {
             order.setOrderType((String) body.getOrDefault("orderType", "TAKEAWAY"));
             order.setTotalAmount(new BigDecimal(body.get("totalAmount").toString()));
             order.setNotes((String) body.get("notes"));
+            String pickupRaw = (String) body.get("pickupTime");
+            if (pickupRaw != null && !pickupRaw.isEmpty()) {
+                order.setPickupTime(java.time.LocalDateTime.parse(pickupRaw));
+            }
 
             List<OrderItem> items = new ArrayList<>();
             @SuppressWarnings("unchecked")

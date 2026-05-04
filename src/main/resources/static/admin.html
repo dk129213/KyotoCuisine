@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/png" href="/assets/logo.png" />
 <title>Admin — Kyoto Cuisine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,9 +153,33 @@
             <div class="card-box">
                 <h3>All orders</h3>
                 <table class="kc-table">
-                    <thead><tr><th>#</th><th>Customer</th><th>Type</th><th>Items</th><th>Total</th><th>Status</th><th>Placed</th></tr></thead>
-                    <tbody id="ordersTable"><tr><td colspan="7" style="text-align:center; font-style:italic; color:var(--ink-mute); padding:32px;">Loading...</td></tr></tbody>
+                    <thead><tr><th>#</th><th>Customer</th><th>Type</th><th>Items</th><th>Total</th><th>Status</th><th>Placed</th><th>Edit</th></tr></thead>
+                    <tbody id="ordersTable"><tr><td colspan="8" style="text-align:center; font-style:italic; color:var(--ink-mute); padding:32px;">Loading...</td></tr></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- Edit Order modal -->
+        <div id="editOrderOverlay" style="display:none; position:fixed; inset:0; background:rgba(15,14,12,0.55); z-index:200; align-items:center; justify-content:center; padding:20px;">
+            <div style="background:var(--bg); border:1px solid var(--ink); padding:36px; max-width:480px; width:100%; position:relative;">
+                <div style="font-family:var(--mono); font-size:10px; letter-spacing:0.28em; text-transform:uppercase; color:var(--ink-mute); margin-bottom:6px;">Edit order</div>
+                <h3 id="editOrderTitle" style="font-family:var(--serif); font-size:32px; font-weight:300; margin:0 0 24px;">Order #—</h3>
+                <div class="field"><label class="field-label">Order type</label>
+                    <select id="editOrderType" style="background:var(--bg); border:1px solid var(--paper-line); padding:10px 12px; font-size:15px;">
+                        <option value="TAKEAWAY">Takeaway</option>
+                        <option value="DINE_IN">Dine in</option>
+                    </select>
+                </div>
+                <div class="field"><label class="field-label">Pickup time (takeaway only)</label>
+                    <input type="datetime-local" id="editPickupTime" style="background:var(--bg); border:1px solid var(--paper-line); padding:10px 12px; font-size:15px;" />
+                </div>
+                <div class="field"><label class="field-label">Notes</label>
+                    <textarea id="editOrderNotes" rows="3" style="background:var(--bg); border:1px solid var(--paper-line); padding:10px 12px; font-size:15px; width:100%;"></textarea>
+                </div>
+                <div style="display:flex; gap:12px; margin-top:8px;">
+                    <button class="btn btn-ink btn-small" onclick="saveOrderEdit()">Save changes</button>
+                    <button class="btn btn-ghost btn-small" onclick="closeEditOrder()">Cancel</button>
+                </div>
             </div>
         </div>
 
@@ -266,25 +291,65 @@ async function addItem() {
 }
 window.addItem = addItem;
 
+let _ordersCache = [];
 async function loadOrders() {
     try {
         const r = await fetch('/api/admin/orders', { headers });
         const orders = await r.json();
+        _ordersCache = orders;
         const body = document.getElementById('ordersTable');
-        if (!orders.length) { body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--ink-mute); font-style:italic; padding:32px;">No orders yet</td></tr>'; return; }
+        if (!orders.length) { body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--ink-mute); font-style:italic; padding:32px;">No orders yet</td></tr>'; return; }
         body.innerHTML = orders.map(o => `
             <tr>
                 <td>#${o.orderId}</td>
                 <td>${o.customerName || 'Guest'}</td>
                 <td>${o.orderType}</td>
-                <td style="max-width:280px;">${(o.items || []).map(i => i.itemName + ' ×' + i.quantity).join(', ')}</td>
+                <td style="max-width:260px;">${(o.items || []).map(i => i.itemName + ' ×' + i.quantity).join(', ')}</td>
                 <td>${formatPrice(o.totalAmount)}</td>
                 <td><span class="badge ${o.statusName}">${o.statusName.replace('_',' ')}</span></td>
                 <td>${fmtDate(o.placedAt)}</td>
+                <td><button class="toggle-btn" onclick="openEditOrder(${o.orderId})">Edit</button></td>
             </tr>
         `).join('');
     } catch (e) { console.error(e); }
 }
+
+function openEditOrder(id) {
+    const o = _ordersCache.find(x => x.orderId === id);
+    if (!o) return;
+    document.getElementById('editOrderTitle').textContent = 'Order #' + o.orderId;
+    document.getElementById('editOrderType').value = o.orderType || 'TAKEAWAY';
+    document.getElementById('editOrderNotes').value = o.notes || '';
+    if (o.pickupTime) {
+        document.getElementById('editPickupTime').value = o.pickupTime.slice(0, 16);
+    } else {
+        document.getElementById('editPickupTime').value = '';
+    }
+    document.getElementById('editOrderOverlay').dataset.orderId = id;
+    document.getElementById('editOrderOverlay').style.display = 'flex';
+}
+function closeEditOrder() {
+    document.getElementById('editOrderOverlay').style.display = 'none';
+}
+async function saveOrderEdit() {
+    const id = document.getElementById('editOrderOverlay').dataset.orderId;
+    const orderType = document.getElementById('editOrderType').value;
+    const notes = document.getElementById('editOrderNotes').value || null;
+    const rawPickup = document.getElementById('editPickupTime').value;
+    const pickupTime = rawPickup ? (rawPickup + ':00') : null;
+    try {
+        const r = await fetch('/api/admin/orders/' + id, {
+            method: 'PUT', headers,
+            body: JSON.stringify({ orderType, notes, pickupTime })
+        });
+        if (!r.ok) { const d = await r.json(); throw new Error(d.error); }
+        closeEditOrder();
+        loadOrders();
+    } catch (e) { alert(e.message); }
+}
+window.openEditOrder = openEditOrder;
+window.closeEditOrder = closeEditOrder;
+window.saveOrderEdit = saveOrderEdit;
 
 async function loadReservations() {
     try {
